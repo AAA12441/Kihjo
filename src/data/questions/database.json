@@ -51,7 +51,7 @@
     "diff": 2,
     "format": "calc",
     "q": "次の表「本」に対して SELECT 題名 FROM 本 WHERE 冊数 >= 2 AND 棚 = 'A' を実行した。結果の行数はどれか。",
-    "code": "名   棚  冊数\n図   A   3\n海記 B   5\n草帖 A   1\n車論 A   2",
+    "code": "題名   棚  冊数\n星図   A   3\n航海記 B   5\n薬草帖 A   1\n歯車論 A   2",
     "choices": [
       {
         "t": "3",

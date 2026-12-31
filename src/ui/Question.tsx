@@ -16,8 +16,8 @@ import { Btn, Icon, Sheet, T, Tabs } from './bits';
 export const KANA = 'アイウエオカキク';
 export function Code({ src, cur }: { src: string; cur?: number }) {
   // プログラムには行番号を付け、表や図は番号なしで見せる
-  const prog = src.trimStart().startsWith('○');
-  return <div className="code" tabIndex={0} role="region" aria-label={prog ? 'プログラム' : '資料'}>{src.split('\n').map((l, i) => <span key={i} className={cur === i ? 'cur' : 'l'}>{prog && <span className="ln">{i + 1}</span>}{l.split(/(【.】)/).map((x, j) => (/^【.】$/.test(x) ? <span key={j} className="slot">{x[1]}</span> : x))}{l === '' && ' '}</span>)}</div>;
+  const prog = /^(○|大域)/.test(src.trimStart());
+  return <div className={`code ${prog ? 'pg' : ''}`} tabIndex={0} role="region" aria-label={prog ? 'プログラム' : '資料'}>{src.split('\n').map((l, i) => <span key={i} className={cur === i ? 'cur' : 'l'} style={prog ? { ['--in' as string]: /^ */.exec(l)![0].length } : undefined}>{prog && <span className="ln">{i + 1}</span>}{(prog ? l.trimStart() : l).split(/(【.】)/).map((x, j) => (/^【.】$/.test(x) ? <span key={j} className="slot">{x[1]}</span> : x))}{l === '' && ' '}</span>)}</div>;
 }
 export function Fig({ f }: { f: string }) {
   const i = f.indexOf(':'), k = f.slice(0, i), v = f.slice(i + 1);

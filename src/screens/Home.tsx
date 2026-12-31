@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AREA, AREAS, KIND_NAMES, STAGE } from '../data/areas';
+import { AREA, AREAS, STAGE } from '../data/areas';
 import { BANK } from '../data/bank';
 import { ITEMS } from '../data/items';
 import { AVATARS } from '../art/sprites';
@@ -27,7 +27,7 @@ export default function Home() {
   return <Shell title={s.player.title || '復旧隊の拠点'} bare><div style={{ ['--area' as string]: a.color }}>
     <section className="banner homebanner"><Scene area={nx.area} lit={all ? 1 : 0.35 + areaLit(s, nx.area) * 0.65} home />
       <div className="homehero"><Sprite id={AVATARS[s.player.avatar]} /><Sprite id={COMPANION_BY[s.player.companion]?.sprite ?? 'bot_pico'} /></div>
-      <div className="homecta"><Btn kind="main" wide icon="play" onClick={() => go(all ? '/map' : `/stage/${nxId}`)}>{began ? '冒険を続ける' : '最初の扉を開ける'}</Btn><p className="small">{all ? '世界は復旧しました。隠しステージや深層ダイブが待っています。' : <>前回の続き：<b>{a.name}「{nx.name}」</b>（{KIND_NAMES[nx.kind]}）</>}</p></div>
+      <div className="homecta"><Btn kind="main" wide icon="play" onClick={() => go(all ? '/map' : `/stage/${nxId}`)}>{began ? '冒険を続ける' : '最初の扉を開ける'}</Btn><p className="small">{all ? '世界は復旧しました。隠しステージや深層ダイブが待っています。' : <>前回の続き：<b>{a.name}「{nx.name}」</b></>}</p></div>
     </section>
     <div className="main wide"><div className="two">
       <div className="stack">

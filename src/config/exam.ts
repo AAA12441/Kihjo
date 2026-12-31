@@ -27,7 +27,7 @@ const B: ExamSection = { id: 'B', name: '科目B', count: 20, minutes: 100, desc
 export const EXAM_MODES: ExamMode[] = [
   { id: 'a-short', name: '科目A ショート', note: '通勤中の1本に', sections: [{ ...A, count: 10, minutes: 15 }] },
   { id: 'b-short', name: '科目B ショート', note: '擬似言語の読み慣れに', sections: [{ ...B, count: 4, minutes: 20 }] },
-  { id: 'a-full', name: '科目A 本番形式', note: '本番と同じ長さで', sections: [A] },
+  { id: 'a-full', name: '科目A 本番形式', note: '長い時間に慣れる', sections: [A] },
   { id: 'b-full', name: '科目B 本番形式', note: '時間配分の練習に', sections: [B] },
   { id: 'full', name: '通し模試', note: '2つの科目を続けて', sections: [A, B] },
 ];
