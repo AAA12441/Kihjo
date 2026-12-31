@@ -4,6 +4,7 @@ import { act, useGame } from './store/store';
 import { rollDay } from './store/actions';
 import { initAudio } from './audio/audio';
 import { Overlays } from './ui/Fx';
+import { MemoLayer } from './ui/Memo';
 import { Btn } from './ui/bits';
 import { Create, Title } from './screens/Start';
 import Home from './screens/Home';
@@ -32,6 +33,6 @@ export function App() {
   return <Guard><HashRouter><Top /><Suspense fallback={<p className="center dot" style={{ paddingTop: '40vh' }}>読み込んでいます…</p>}><Routes>
     <Route path="/" element={<Title />} /><Route path="/create" element={<Create />} /><Route path="/settings" element={<Settings />} />
     <Route element={<NeedSave />}><Route path="/home" element={<Home />} /><Route path="/map" element={<World />} /><Route path="/area/:id" element={<Area />} /><Route path="/stage/:id" element={<Stage />} /><Route path="/dive" element={<Dive />} /><Route path="/training" element={<Training />} /><Route path="/training/:game/:level" element={<TrainPlay />} /><Route path="/review" element={<Review />} /><Route path="/codex" element={<Codex />} /><Route path="/char" element={<Char />} /><Route path="/skills" element={<Skills />} /><Route path="/shop" element={<Shop />} /><Route path="/ach" element={<Ach />} /><Route path="/record" element={<Record />} /><Route path="/exam" element={<ExamTop />} /><Route path="/exam/run" element={<ExamRun />} /><Route path="/exam/result/:id" element={<ExamResult />} /><Route path="/menu" element={<Menu />} /><Route path="/guide" element={<Guide />} /></Route>
-    <Route path="*" element={<NotFound />} /></Routes></Suspense><Overlays /></HashRouter>
+    <Route path="*" element={<NotFound />} /></Routes></Suspense><Overlays /><MemoLayer /></HashRouter>
     {upd && <div className="toast row" role="status">新しい版があります。<Btn sm onClick={upd}>更新する</Btn></div>}</Guard>;
 }
