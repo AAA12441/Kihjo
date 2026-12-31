@@ -1,0 +1,35 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AREA, AREAS } from '../data/areas';
+import { BANK } from '../data/bank';
+import type { QArea } from '../data/types';
+import { accuracy, advise, dueIds } from '../engine/learning';
+import { addDays, dayDiff, dayKey, keyToDate } from '../engine/util';
+import { Shell } from '../ui/Shell';
+import { C1, C2, LineChart, Radar } from '../ui/charts';
+import { Btn, Meter, useSave } from '../ui/bits';
+import { masteries } from './Home';
+
+const pc = (v: number | null) => (v === null ? '−' : `${Math.round(v * 100)}%`), dur = (ms: number) => { const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m}分`; };
+const STEP = ['#1b2c5e', '#1d4d6d', '#217a8c', '#2aa6bd', '#8be3f0'];
+export default function Record() {
+  const s = useSave(), go = useNavigate(), today = dayKey(), m = useMemo(() => masteries(s), [s]), names = Object.fromEntries(AREAS.map((a) => [a.id, a.name])), [cell, setCell] = useState<string | null>(null), [table, setTable] = useState(false);
+  const days = Object.values(s.days), total = days.reduce((n, d) => n + d[2], 0), answered = days.reduce((n, d) => n + d[0], 0), right = days.reduce((n, d) => n + d[1], 0), isB = (id: string) => id.startsWith('B-');
+  const by = (Object.keys(m) as QArea[]).map((a) => { const l = s.log.filter((x) => x.a === a); return { a, n: l.length, r: accuracy(l.slice(-20)), m: m[a] }; }), rated = by.filter((x) => x.n >= 5).sort((x, y) => x.r! - y.r!);
+  const span = 14, ds = Array.from({ length: span }, (_, i) => addDays(today, i - span + 1)), rate = (b: boolean) => ds.map((d, i) => [i, (() => { const v = accuracy(s.log.filter((l) => l.d === d && isB(l.q) === b)); return v === null ? null : v * 100; })()] as [number, number | null]);
+  const start = addDays(today, -((keyToDate(today).getDay() + 6) % 7) - 7 * 11), heat = Array.from({ length: 84 }, (_, i) => addDays(start, i)), lvl = (n: number) => (n === 0 ? 0 : n < 6 ? 1 : n < 16 ? 2 : n < 31 ? 3 : 4);
+  const A = BANK.filter((q) => q.subject === 'A'), Bq = BANK.filter((q) => q.subject === 'B'), prog = (qs: typeof BANK) => qs.filter((q) => (s.srs[q.id]?.box ?? 0) > 0).length, left = s.settings.examDate ? dayDiff(today, s.settings.examDate) : null;
+  const up = [['今日', dueIds(s).length], ...[1, 3, 7].map((d) => [`${d}日以内`, Object.values(s.srs).filter((e) => e.due > today && e.due <= addDays(today, d)).length])] as [string, number][];
+  const Stat = ({ l, v, d }: { l: string; v: string; d?: string }) => <div><p className="small muted">{l}</p><p className="dot" style={{ fontSize: '1.4rem' }}>{v}</p>{d && <p className="small muted">{d}</p>}</div>;
+  return <Shell title="学習の記録" back="/menu" wide><div className="stack" style={{ gap: 28 }}>
+    <section className="stack"><h2>次に勉強するとよいこと</h2>{advise(s, m, names).map((a) => <div key={a.reason} className="mission row wrap between" style={{ borderColor: 'var(--gold)' }}><p className="grow" style={{ minWidth: 200 }}>{a.reason}</p><Btn sm onClick={() => go(a.to)}>{a.action}</Btn></div>)}</section>
+    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 16 }}><Stat l="学習時間の合計" v={dur(total)} d={`今日 ${dur(s.days[today]?.[2] ?? 0)}`} /><Stat l="解いた数" v={`${answered}問`} d={`今日 ${s.days[today]?.[0] ?? 0}問`} /><Stat l="1回目の正答率" v={pc(answered ? right / answered : null)} d="ヒントを見た正解も含みます" /><Stat l="初めて見た問題の正答率" v={pc(s.stats.firstSeen ? s.stats.firstOk / s.stats.firstSeen : null)} d={`${s.stats.firstSeen}問`} /><Stat l="続けている日数" v={`${s.streak.cur}日`} d={`最長 ${s.streak.best}日`} /><Stat l="試験日まで" v={left === null ? '未設定' : left >= 0 ? `${left}日` : '終了'} d={left === null ? '設定で日付を入れられます' : undefined} /></section>
+    <div className="two"><section className="stack tight"><h2>分野別の習熟度</h2><p className="small muted">復習の定着・最近の正答率・ミニゲームから計算した、このゲーム独自の目安です。</p><Radar title="分野別の習熟度" axes={AREAS.filter((a) => a.id !== 'final').map((a) => ({ n: ({ binary: '数', logic: '論理', cpu: 'CPU', algo: 'アルゴ', network: '通信', database: 'DB', security: '安全', dev: '開発', project: '計画', service: '運用', strategy: '経営' } as Record<string, string>)[a.id], v: m[a.id as QArea] }))} />
+      {rated.length > 1 && <p>得意：{AREA[rated.at(-1)!.a].topic.split('・')[0]}（最近の正答率{pc(rated.at(-1)!.r)}）<br />苦手：{AREA[rated[0].a].topic.split('・')[0]}（最近の正答率{pc(rated[0].r)}）</p>}<Btn sm kind="ghost" onClick={() => setTable(!table)}>{table ? '表をたたむ' : '数値の表を見る'}</Btn>{table && <table className="tbl num"><thead><tr><th>分野</th><th>習熟度</th><th>解答</th><th>最近の正答率</th></tr></thead><tbody>{by.map((x) => <tr key={x.a}><td style={{ textAlign: 'left' }}>{AREA[x.a].topic.split('・')[0]}</td><td>{x.m}%</td><td>{x.n}</td><td>{pc(x.r)}</td></tr>)}</tbody></table>}</section>
+      <div className="stack" style={{ gap: 28 }}><section className="panel">{s.log.length ? <LineChart title="正答率の移り変わり（14日間）" series={[{ name: '科目A', color: C1, pts: rate(false) }, { name: '科目B', color: C2, pts: rate(true) }]} x={(i) => { const d = ds[Math.round(i)]; return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; }} y={(v) => `${Math.round(v)}%`} yMax={100} /> : <p>問題を解くと、正答率の移り変わりがここに出ます。</p>}</section>
+        <section className="stack tight"><h2>科目ごとの進み</h2>{([['科目A', A], ['科目B', Bq]] as const).map(([n, q]) => <div key={n}><div className="row between small"><span>{n}</span><span className="num">{prog(q)}/{q.length}問を修復</span></div><Meter v={prog(q)} max={q.length} label={n} color={n === '科目A' ? C1 : C2} /></div>)}</section>
+        <section className="stack tight"><h2>復習の予定</h2><div className="row wrap">{up.map(([l, n]) => <span key={l} className="var num">{l}　<b>{n}</b>問</span>)}</div></section></div></div>
+    <section className="stack tight"><h2>学習カレンダー（12週間）</h2><div className="scroll"><div style={{ display: 'grid', gridTemplateRows: 'repeat(7,1fr)', gridAutoFlow: 'column', gap: 3, width: 'max-content' }}>{heat.map((d) => { const n = s.days[d]?.[0] ?? 0; return d > today ? <span key={d} /> : <button key={d} type="button" aria-label={`${d} ${n}問`} onClick={() => setCell(d)} onPointerEnter={() => setCell(d)} style={{ width: 24, height: 24, border: 0, padding: 0, background: STEP[lvl(n)], boxShadow: cell === d ? 'inset 0 0 0 2px #fff' : undefined }} />; })}</div></div><div className="row wrap between small muted"><span className="num">{cell ? `${Number(cell.slice(5, 7))}月${Number(cell.slice(8))}日：${s.days[cell]?.[0] ?? 0}問、${dur(s.days[cell]?.[2] ?? 0)}` : 'マスに触れると、その日の記録を読めます。'}</span><span className="row" style={{ gap: 4 }}>少ない{STEP.map((c) => <i key={c} style={{ width: 13, height: 13, background: c }} />)}多い</span></div></section>
+    {s.exams.length > 0 && <section className="stack tight"><h2>模擬試験の履歴</h2><ul className="list">{[...s.exams].reverse().slice(0, 10).map((e) => <li key={e.id}><button type="button" className="item" onClick={() => go(`/exam/result/${e.id}`)}><span className="grow">{e.date}</span><span className="num">{e.correct}/{e.total}問（{Math.round((e.correct / e.total) * 100)}%）</span></button></li>)}</ul></section>}
+  </div></Shell>;
+}
