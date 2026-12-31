@@ -41,7 +41,7 @@ describe('工程', () => {
 describe('稼働率', () => { it.each(Object.entries(AV_LEVELS))('レベル%sは予算内で目標に届く', (_k, l) => { let ok = 0; for (let a = 1; a < 4; a++) for (let b = 1; b < 4; b++) for (let c = 1; c < 4; c++) if (avail(l, [a, b, c]) >= l.goal && avCost(l, [a, b, c]) <= l.budget) ok++; expect(ok).toBeGreaterThan(0); expect(avail(l, [1, 1, 1])).toBeLessThan(l.goal); }); });
 describe('経営', () => {
   it('小さな店は目標利益に届き、赤字にもなる', () => { const l = BEP_LEVELS[1]; const ps = Array.from({ length: 31 }, (_, i) => 100 + i * 10).map((p) => profit(p, l.vc, l.demand(p), l.fixed)); expect(Math.max(...ps)).toBeGreaterThanOrEqual(l.goal); expect(Math.min(...ps)).toBeLessThan(0); });
-  it('新商品は小型の機械が最大ではなく、計算で1つに決まる', () => { const l = BEP_LEVELS[3]; const v = l.plans!.map((p) => profit(500, p.vc, 300, p.fixed)); expect(v).toEqual([20000, 35000, 24000]); });
+  it('新商品の3案は利益がちがい、最大の案が1つに決まる', () => { const l = BEP_LEVELS[3]; const v = l.plans!.map((p) => profit(500, p.vc, 300, p.fixed)); expect(v).toEqual([20000, 35000, 24000]); });
   it.each(Object.entries(YEAR_LEVELS))('レベル%sは適切な判断で目標に届き、適当では届かない', (_k, l) => { const play = (price: number, good: boolean) => { let s = { cash: l.cash, stock: 0, rep: 0 }; for (let q = 0; q < 4; q++) { const c = l.events[q].choices[good ? 0 : 1]; s.cash += c.cash; s.rep += c.rep; const r = quarter(l, q, s, price, Math.max(0, demandAt(l, q, price, s.rep) - s.stock)); s = { ...s, cash: r.cash, stock: r.stock }; } return s.cash; }; const best = Math.max(...[600, 700, 800, 900, 1000].map((p) => play(p, true))); expect(best).toBeGreaterThanOrEqual(l.goal); expect(play(400, false)).toBeLessThan(l.goal); });
 });
 describe('自動生成問題', () => {

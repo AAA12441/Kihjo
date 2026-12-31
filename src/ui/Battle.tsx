@@ -11,7 +11,7 @@ import { dueIds, pickQuestions, type Answer } from '../engine/learning';
 import { genFor } from '../engine/generate';
 import { newSeed, pick } from '../engine/util';
 import { abilitiesOf, heroFx } from '../store/actions';
-import { act } from '../store/store';
+import { act, useHold } from '../store/store';
 import { bgm, se } from '../audio/audio';
 import { GAMES } from '../games';
 import { Btn, Confirm, Icon, Meter, Sheet, Sprite, useSave } from './bits';
@@ -24,6 +24,7 @@ export interface BattleEnd { win: boolean; b: B; wrong: string[]; ms: number }
 const KIND = { atk: ['攻撃', 'sword'], def: ['ガード', 'shield'], fix: ['修復', 'repair'] } as const;
 interface P { foe: string; area: AreaId; min: Difficulty; max: Difficulty; mode: 'battle' | 'dive'; order?: number; hp?: number; extra?: Effects[]; onEnd: (r: BattleEnd) => void; onQuit: () => void; tip?: boolean }
 export function BattleView({ foe, area, min, max, mode, order, hp, extra = [], onEnd, onQuit, tip }: P) {
+  useHold();
   const save = useSave(), t0 = useRef(performance.now()), E = ENEMY[foe], wrong = useRef<string[]>([]);
   const draw = useCallback((b: B): Question[] => {
     const s = act().save, r = Math.random, areas = area === 'final' ? undefined : [area as QArea];
@@ -39,6 +40,7 @@ export function BattleView({ foe, area, min, max, mode, order, hp, extra = [], o
   const [card, setCard] = useState<Card | null>(null), [rep, setRep] = useState<Report | null>(null), [ph, setPh] = useState<'hand' | 'q' | 'anim' | 'gate' | 'down' | 'win'>('hand'), [bag, setBag] = useState(false), [quit, setQuit] = useState(false), [note, setNote] = useState(tip ? 'カードを1枚選びます。問題に正解すると、カードの効果が出ます。' : `${E.name}が立ちはだかった。`);
   const seed = useMemo(newSeed, []), gate = BARRIER_GAME[area], G = GAMES[gate[0]], abil = abilitiesOf(save), boss = E.tier === 'boss';
   useEffect(() => { bgm(boss ? 'boss' : 'battle'); return () => bgm(''); }, [boss]);
+  useEffect(() => { scrollTo(0, 0); }, [ph]);
   const timer = useRef(0); useEffect(() => () => clearTimeout(timer.current), []);
   const apply = (a: Answer) => {
     const [n, r] = resolve(b, card!, a); if (!a.ok || a.tries > 1) wrong.current.push(card!.q.id);
@@ -54,7 +56,7 @@ export function BattleView({ foe, area, min, max, mode, order, hp, extra = [], o
   const use = (id: string) => { if ((save.inventory.items[id] ?? 0) < 1) return; act().set((s) => ({ ...s, inventory: { ...s.inventory, items: { ...s.inventory.items, [id]: s.inventory.items[id] - 1 } } })); setB(id === 'i_patch' ? { ...b, hp: Math.min(b.max, b.hp + 20) } : id === 'i_coffee' ? { ...b, ep: Math.min(EP_MAX, b.ep + 2) } : { ...b, memo: true }); se('coin'); setNote(id === 'i_patch' ? '体力が20戻った。' : id === 'i_coffee' ? 'EPが2増えた。' : '次の問題は、ヒントを見ても威力が下がらない。'); setBag(false); };
   const f = b.foe, mv = moveOf(f);
   const usable = (id: string) => (id === 'i_patch' ? b.hp < b.max : id === 'i_coffee' ? b.ep < EP_MAX : !b.memo);
-  return <div className="battle split" style={{ ['--area' as string]: AREA[area].color }}>
+  return <div className={`battle split ${ph === 'q' || ph === 'gate' ? 'asking' : ''}`} style={{ ['--area' as string]: AREA[area].color }}>
     <div className="arena"><Scene area={area} battle lit={0.6} />
       <div className="foebar"><div className="row between small"><span className="dot">{E.name}<span className="muted">　{E.title}</span></span><span className="num">{f.hp}/{f.max}</span></div><Meter v={f.hp} max={f.max} color="var(--danger)" label={`${E.name}の体力`} seg /></div>
       <button type="button" className="iconbtn" aria-label="バトルをやめる" style={{ position: 'absolute', right: 6, top: 'calc(6px + var(--sat))', zIndex: 5, background: 'rgba(11,20,48,.86)' }} onClick={() => setQuit(true)}><Icon n="cross" /></button>

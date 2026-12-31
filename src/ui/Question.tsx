@@ -8,7 +8,7 @@ import { GEN_IDS, GENERATORS, genQuestion, newGenId } from '../engine/generate';
 import type { Answer } from '../engine/learning';
 import { answer } from '../store/actions';
 import type { LogEntry } from '../store/schema';
-import { act } from '../store/store';
+import { act, useHold } from '../store/store';
 import { hash, pick, rng, shuffle } from '../engine/util';
 import { se } from '../audio/audio';
 import { Btn, Icon, Sheet, T, Tabs } from './bits';
@@ -55,10 +55,11 @@ export const orderOf = (q: Question, salt: number) => (q.keepOrder ? q.choices.m
 export interface QProps { q: Question; mode: LogEntry['m']; onDone?: (a: Answer) => void; onNext: (a: Answer) => void; nextLabel?: string; freeHint?: number; eliminate?: number; recall?: boolean; deep?: boolean }
 /** 1問を解く流れ：解答 → 誤りならヒントを出して再挑戦 → 解説。答えはすぐに見せない。 */
 export function QuestionPanel({ q, mode, onDone, onNext, nextLabel = '次へ', freeHint = 0, eliminate = 0, recall = false, deep = true }: QProps) {
+  useHold();
   const [salt] = useState(() => Math.floor(Math.random() * 1e6)), order = useMemo(() => orderOf(q, salt), [q, salt]);
   const cut = useMemo(() => shuffle(rng(salt + 9), order.filter((i) => i !== q.answer)).slice(0, Math.min(eliminate, order.length - 2)), [order, eliminate, salt, q.answer]);
   const [wrong, setWrong] = useState<number[]>([]), [hints, setHints] = useState(0), [auto, setAuto] = useState(0), [done, setDone] = useState<Answer | null>(null), [open, setOpen] = useState(!recall), [last, setLast] = useState<number>();
-  const start = useRef(performance.now()), box = useRef<HTMLDivElement>(null);
+  const start = useRef(performance.now()), tip = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
   const finish = useCallback((ok: boolean, tries: number, i: number) => {
     const a: Answer = { ok, tries, hints: Math.max(0, hints - freeHint), ms: Math.round(performance.now() - start.current) };
     setLast(i); setDone(a); se(ok ? 'ok' : 'ng'); act().run((s) => answer(s, q, a, mode)); onDone?.(a);
@@ -67,7 +68,7 @@ export function QuestionPanel({ q, mode, onDone, onNext, nextLabel = '次へ', f
   const choose = useCallback((i: number) => {
     if (done || wrong.includes(i) || cut.includes(i)) return;
     if (i === q.answer) finish(true, wrong.length + 1, i);
-    else if (wrong.length === 0 && order.length - cut.length > 2) { se('ng'); setWrong([i]); setAuto(1); }
+    else if (wrong.length === 0 && order.length - cut.length > 2) { se('ng'); setWrong([i]); setAuto(1); setTimeout(() => tip.current?.scrollIntoView({ block: 'nearest' }), 40); }
     else finish(false, wrong.length + 1, i);
   }, [done, wrong, cut, q.answer, finish, order.length]);
   const shown = Math.min(q.hints.length, hints + auto);
@@ -90,11 +91,11 @@ export function QuestionPanel({ q, mode, onDone, onNext, nextLabel = '次へ', f
         const st = done ? (i === q.answer ? 'good' : i === last || wrong.includes(i) ? 'bad' : 'out') : wrong.includes(i) ? 'bad' : cut.includes(i) ? 'out' : '';
         return <button key={i} type="button" className={`choice ${st}`} disabled={!!done || wrong.includes(i) || cut.includes(i)} onClick={() => choose(i)}><b>{KANA[n]}</b><span>{q.choices[i].t}</span>{st === 'good' && <span className="m">正解</span>}{st === 'bad' && <span className="m">ちがう</span>}{cut.includes(i) && !done && <span className="m">除外</span>}</button>;
       })}</div>}
-    {!done && open && <>
+    {!done && open && <div ref={tip} className="stack" style={{ gap: 10, scrollMarginBottom: 16 }}>
       {wrong.length > 0 && <p role="status" className="dot" style={{ color: 'var(--danger)' }}>おしい。ヒントを見て、もう一度考えてみましょう。</p>}
       {q.hints.slice(0, shown).map((h, i) => <p key={i} className="hint" role="status">{h}</p>)}
       {shown < q.hints.length && <div><Btn sm icon="hint" onClick={() => { setHints(hints + 1); se('hint'); }}>ヒントを見る（あと{q.hints.length - shown}）{freeHint > hints && '　威力そのまま'}</Btn></div>}
-    </>}
+    </div>}
     <div ref={box} aria-live="polite">{done && <div className="stack">
       <p className={`verdict ${done.ok ? 'ok' : 'ng'}`}><Icon n={done.ok ? 'check' : 'cross'} />{done.ok ? (done.tries > 1 ? '2回目で正解' : '正解') : '不正解。ここで覚えれば大丈夫'}</p>
       <Btn kind="main" wide onClick={() => onNext(done)}>{nextLabel}</Btn>

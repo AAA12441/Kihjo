@@ -6,9 +6,9 @@ export interface Sprite { pal: Record<string, string>; rows: string[]; full?: bo
 const S = (pal: Record<string, string>, rows: string, full = false): Sprite => ({ pal, rows: rows.trim().split(/\s+/), full });
 const skin = '#f2c9a1', w = '#f4f8ff', r = '#ff5d6c', y = '#ffd45e', k = '#16203f';
 
-const HERO = '....hhhh ..hhhhhh .hhhhhhh .hhhhsss .hhsssss .hsskss. .hsskss. ..ssssss ...sssss ..cccccc .ccccccc cccbcccc ccc.cccc ss..cccc ....dddd ....ddd. ....ddd. ...kkkk.';
-const HERO2 = '...hhhhh ..hhhhhh .hhhhhhh hhhhhsss hhhsssss hhsskss. hhsskss. hhssssss hh.sssss hhcccccc .ccccccc cccbcccc ccc.cccc ss..cccc ...ddddd ....ddd. ....ddd. ...kkkk.';
-const HERO3 = '.h..hhhh .hhhhhhh hhhhhhhh .hhhhhhs ..hsssss ..sskss. ..sskss. ..ssssss ...sssss ..cccccc .ccccccc cccbcccc ccc.cccc ss..cccc ....dddd ....ddd. ....ddd. ...kkkk.';
+const HERO = '....hhhh ..hhhhhh .hhhhhhh .hhhhsss .hhsssss .hssksss .hssksss ..ssssss ...sssss ..cccccc .ccccccc cccbcccc ccc.cccc ss..cccc ....dddd ....ddd. ....ddd. ...kkkks';
+const HERO2 = '...hhhhh ..hhhhhh .hhhhhhh hhhhhsss hhhsssss hhssksss hhssksss hhssssss hh.sssss hhcccccc .ccccccc cccbcccc ccc.cccc ss..cccc ...ddddd ....ddd. ....ddd. ...kkkks';
+const HERO3 = '.h..hhhh .hhhhhhh hhhhhhhh .hhhhhhs ..hsssss ..ssksss ..ssksss ..ssssss ...sssss ..cccccc .ccccccc cccbcccc ccc.cccc ss..cccc ....dddd ....ddd. ....ddd. ...kkkks';
 const hp = (h: string, c: string, b: string, sk = skin) => ({ h, s: sk, k, c, b, d: '#33406f' });
 export const AVATARS = ['hero0', 'hero1', 'hero2', 'hero3', 'hero4', 'hero5'];
 
@@ -17,18 +17,18 @@ export const SPRITES: Record<string, Sprite> = {
   hero3: S(hp('#7d4fa8', '#3c6fc4', '#7ff0ff', '#d9a47c'), HERO2), hero4: S(hp('#c9d3ea', '#7a58b8', y), HERO3), hero5: S(hp('#23262f', '#d07f34', w, '#b98057'), HERO),
 
   // --- エリアの住人 ---
-  npc_bito: S({ h: '#e9c46a', s: skin, k, c: '#3aa876', b: y, l: y }, '..cccccc .ccccccc cccccccc .hhhhhhh .hhsssss .hsskss. ..sskss. ..ssssss ...sssss ..cccccc .ccccccc cc.ccccc ss.bbbbb ...ccccc ....ddd. ....kkk.'.replaceAll('d', 'k')),
-  npc_noa: S({ h: '#b9a6ef', s: '#e6b894', k, c: '#5a4796', b: '#7ff0ff' }, '...hhhhh ..hhhhhh .hhhhhhh .hhhhsss hhhsssss hhsskss. hhsskss. hhssssss hh.sssss hccccccc cccccbbc cccccbbc .ccccccc ..cccccc .ccccccc cccccccc cccccccc'),
-  npc_garon: S({ h: '#7b4a32', s: '#d99b6c', k, c: '#a3542f', b: '#c7ccd8' }, '...bbbbb ..bbbbbb .bbbbbbb .bssssss .sskkss. .ssssss. hhhhssss hhhhhhhh .hhhhhhh cccchhhh cccccccc sscccbbb sscccccc ..cccccc ..kkkk.. ..kkkk.. .kkkkk..'),
-  npc_rika: S({ h: '#43d3c0', s: skin, k, c: '#e9eef9', b: '#1f6f74' }, '...hhhhh ..hhhhhh hhhhhhhh hhhhsssh h.hsssss hhsskss. .hsskss. hhssssss h..sssss ..cccccc .ccccccc cc.cbbcc ss.ccccc ...bbbbb ...bbbbb ....s... ...kk...'),
-  npc_minato: S({ h: '#d06a3c', s: '#e6b17f', k, c: '#2c5f9e', b: '#f2d9a4', g: '#7ff0ff' }, '..bbbbbb .bbbbbbb bgggbggg bgggbggg .hhsssss .hsskss. ..ssssss ...sssss .bbbbbbb cccccccc cccccbcc cc.ccccc ss.ccccc ...kkkkk ....ccc. ....kkk.'),
-  npc_shiori: S({ h: '#4a3140', s: '#f4d3b5', k, c: '#7d3f4c', b: '#e0b872', g: w }, '....hhhh ..hhhhhh .hhhhhhh .hhhsssh .hhsssss .hggggs. .hgkgks. .hssssss .h.sssss .ccccccc cccccccc cc.bbbbb ss.bbbbb ...ccccc ..cccccc ..cccccc .ccccccc'),
-  npc_aoi: S({ h: '#27426e', s: skin, k, c: '#8893ab', b: '#f0647a' }, '...cccbb ..cccccb .ccccccc .chhhhhh .chsssss ..sskss. ..sskss. ..ssssss .bbbbbbb cccccccc cccccbcc cccccbcc cc.ccccc ss.kkkkk ...ccccc ...ccc.. ...ccc..'),
-  npc_takumi: S({ h: '#c8ccd6', s: '#dca678', k, c: '#5c6b2f', b: '#c99a55' }, '..bbbbbb .bbbbbbb ..hhssss ..hsssss ..skkks. ..ssssss ..hhhhhh ...hhhhh .ccccccc cccbbbbb cccbbbbb cc.bbbbb ss.bbbbb ...bbbbb ...kkkk. ...kkkk.'),
-  npc_rei: S({ h: '#e6a14a', s: '#f6d5b9', k, c: '#c9525a', b: y }, '...b..bb ...bbbbb ..hhhhhh .hhhhhhh .hhhssss hhhsssss hhsskss. hhssssss hh.sssss hhcccccc hccbbbbc .ccccccc ..cccccc .ccccccc cccccccc cccccccc bbbbbbbb'),
-  npc_sora: S({ h: '#2f7f9e', s: skin, k, c: '#e8eefc', b: '#6fc7e8' }, '...kkkkk ..khhhhh .khhhhhh .khhhsss kkhsssss kksskss. kksskss. .kssssss .kksssss ..cccccc .cccbbbb cc.cbbbb ss.ccccc ...kkkkk ...kkkk. ...kkkk.'),
-  npc_madoka: S({ h: '#8c2f5a', s: '#e9bb93', k, c: '#f29bc1', b: y }, '....hhhh ...hhhhh ..hhhhhh .hhhhhss .hhsssss .hsskss. .hsskss. bhssssss .h.sssss ..cccccc .cccbbcc cccccccc cc.ccccc ss.ccccc ...kkkkk ....ss.. ...kkk..'),
-  npc_root: S({ h: '#dfe8ff', s: '#d5c1b4', k, c: '#1f2a5c', b: '#8fb4ff' }, '...hhhhh ..hhhhhh .hhhhhhh .hhsssss hhsskss. hhssssss hhhsssss hhhhhhhh .hhhhhhh cccchhhh ccccchhh cccbchhh cccbcccc cccbcccc .ccbcccc .ccccccc ccbbbbbb cccccccc'),
+  npc_bito: S({ h: '#e9c46a', s: skin, k, c: '#3aa876', b: y, l: y }, '..cccccc .ccccccc cccccccc .hhhhhhh .hhsssss .hssksss ..ssksss ..ssssss ...sssss ..cccccc .ccccccc cc.ccccc ss.bbbbb ...ccccc ....ddd. ....kkks'.replaceAll('d', 'k')),
+  npc_noa: S({ h: '#b9a6ef', s: '#e6b894', k, c: '#5a4796', b: '#7ff0ff' }, '...hhhhh ..hhhhhh .hhhhhhh .hhhhsss hhhsssss hhssksss hhssksss hhssssss hh.sssss hccccccc cccccbbc cccccbbc .ccccccc ..cccccc .ccccccc cccccccc cccccccc'),
+  npc_garon: S({ h: '#7b4a32', s: '#d99b6c', k, c: '#a3542f', b: '#c7ccd8' }, '...bbbbb ..bbbbbb .bbbbbbb .bssssss .sskksss .sssssss hhhhssss hhhhhhhh .hhhhhhh cccchhhh cccccccc sscccbbb sscccccc ..cccccc ..kkkk.. ..kkkk.. .kkkkk..'),
+  npc_rika: S({ h: '#43d3c0', s: skin, k, c: '#e9eef9', b: '#1f6f74' }, '...hhhhh ..hhhhhh hhhhhhhh hhhhsssh h.hsssss hhssksss .hssksss hhssssss h..sssss ..cccccc .ccccccc cc.cbbcc ss.ccccc ...bbbbb ...bbbbb ....s... ...kk...'),
+  npc_minato: S({ h: '#d06a3c', s: '#e6b17f', k, c: '#2c5f9e', b: '#f2d9a4', g: '#7ff0ff' }, '..bbbbbb .bbbbbbb bgggbggg bgggbggg .hhsssss .hssksss ..ssssss ...sssss .bbbbbbb cccccccc cccccbcc cc.ccccc ss.ccccc ...kkkkk ....ccc. ....kkks'),
+  npc_shiori: S({ h: '#4a3140', s: '#f4d3b5', k, c: '#7d3f4c', b: '#e0b872', g: w }, '....hhhh ..hhhhhh .hhhhhhh .hhhsssh .hhsssss .hggggss .hgkgkss .hssssss .h.sssss .ccccccc cccccccc cc.bbbbb ss.bbbbb ...ccccc ..cccccc ..cccccc .ccccccc'),
+  npc_aoi: S({ h: '#27426e', s: skin, k, c: '#8893ab', b: '#f0647a' }, '...cccbb ..cccccb .ccccccc .chhhhhh .chsssss ..ssksss ..ssksss ..ssssss .bbbbbbb cccccccc cccccbcc cccccbcc cc.ccccc ss.kkkkk ...ccccc ...ccc.. ...ccc..'),
+  npc_takumi: S({ h: '#c8ccd6', s: '#dca678', k, c: '#5c6b2f', b: '#c99a55' }, '..bbbbbb .bbbbbbb ..hhssss ..hsssss ..skkkss ..ssssss ..hhhhhh ...hhhhh .ccccccc cccbbbbb cccbbbbb cc.bbbbb ss.bbbbb ...bbbbb ...kkkks ...kkkks'),
+  npc_rei: S({ h: '#e6a14a', s: '#f6d5b9', k, c: '#c9525a', b: y }, '...b..bb ...bbbbb ..hhhhhh .hhhhhhh .hhhssss hhhsssss hhssksss hhssssss hh.sssss hhcccccc hccbbbbc .ccccccc ..cccccc .ccccccc cccccccc cccccccc bbbbbbbb'),
+  npc_sora: S({ h: '#2f7f9e', s: skin, k, c: '#e8eefc', b: '#6fc7e8' }, '...kkkkk ..khhhhh .khhhhhh .khhhsss kkhsssss kkssksss kkssksss .kssssss .kksssss ..cccccc .cccbbbb cc.cbbbb ss.ccccc ...kkkkk ...kkkks ...kkkks'),
+  npc_madoka: S({ h: '#8c2f5a', s: '#e9bb93', k, c: '#f29bc1', b: y }, '....hhhh ...hhhhh ..hhhhhh .hhhhhss .hhsssss .hssksss .hssksss bhssssss .h.sssss ..cccccc .cccbbcc cccccccc cc.ccccc ss.ccccc ...kkkkk ....ss.. ...kkk..'),
+  npc_root: S({ h: '#dfe8ff', s: '#d5c1b4', k, c: '#1f2a5c', b: '#8fb4ff' }, '...hhhhh ..hhhhhh .hhhhhhh .hhsssss hhssksss hhssssss hhhsssss hhhhhhhh .hhhhhhh cccchhhh ccccchhh cccbchhh cccbcccc cccbcccc .ccbcccc .ccccccc ccbbbbbb cccccccc'),
 
   // --- サポートロボット ---
   bot_pico: S({ a: '#5bd6e8', b: '#d9f7ff', k, y }, '......yy .......a ..aaaaaa .aaaaaaa .akkkkkk .akkbbkk .akkbbkk .akkkkkk .aaaaaaa aa.aaaaa a..abbbb ...aaaaa ...aa... ..aaa...'),

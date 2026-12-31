@@ -6,7 +6,7 @@ const base = process.env.SUB ?? '/Kihjo/', port = Number(process.env.PORT ?? 417
 createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
   if (p === base.slice(0, -1)) { r.writeHead(301, { location: base }); return r.end(); }
-  const f = p.startsWith(base) ? join('dist', normalize(p.slice(base.length)) || 'index.html') : '', file = f.endsWith('/') || f === 'dist/.' ? 'dist/index.html' : f;
+  const file = p.startsWith(base) ? join('dist', normalize(p.slice(base.length) || 'index.html')) : '';
   if (!file || !file.startsWith('dist') || !existsSync(file) || statSync(file).isDirectory()) { r.writeHead(404); return r.end('404'); }
   r.writeHead(200, { 'content-type': T[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); r.end(readFileSync(file));
 }).listen(port, () => console.log(`http://localhost:${port}${base}`));
