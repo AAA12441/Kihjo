@@ -11,6 +11,6 @@ for (const [w, h] of [[390, 844], [1366, 768]]) test(`見た目 ${w}`, async ({ 
     for (const e of ['bitbug', 'zerogeist']) s.foes[e] = 2; });
   const shot = async (n: string, full = false) => { await page.waitForTimeout(250); await page.screenshot({ path: `${D}/${w}-${n}.png`, fullPage: full }); };
   for (const [p, n] of [['home', '1home'], ['record', '2record'], ['review', '3review'], ['stage/network-7', '4boss']]) { await page.goto(`./#/${p}`); await page.waitForTimeout(250); await shot(n, n === '2record'); }
-  await page.locator('.card').first().click(); await answer(page); await page.waitForTimeout(400); await shot('5explain', true);
+  await page.locator('.card').first().click(); await answer(page); await page.waitForTimeout(400); await shot('5explain', w === 390);
   await page.goto('./#/review?subject=B'); await page.locator('.stem').waitFor(); await shot('6b', true); if (await page.getByText('選択肢を開く').isVisible()) await page.getByText('選択肢を開く').click(); await answer(page); await page.goto('./#/dive'); await page.waitForTimeout(400); await shot('8ach'); await dismiss(page); await page.getByRole('button', { name: '潜る', exact: true }).click(); await dismiss(page); await shot('7dive');
 });

@@ -7,7 +7,7 @@ import { BARRIER_GAME } from '../../src/engine/battle';
 
 const menu = (p: Page, n: string) => p.getByRole('navigation', { name: 'メインメニュー' }).getByText(n);
 test('初回起動から30秒以内に最初のゲームが始まり、XPと報酬が入り、再読み込みしても残る', async ({ page }) => {
-  const errs = clean(page), t = Date.now(); await page.goto('./'); await page.getByText('冒険をはじめる').click(); await page.getByText('この姿で出発する').click();
+  const errs = clean(page), t = Date.now(); await page.goto('./'); await page.getByText('冒険をはじめる').click(); await page.getByText('この姿で出発する').click(); await page.locator('.talk').waitFor();
   for (let i = 0; i < 12 && await page.locator('.talk').isVisible(); i++) { await page.locator('.talk .btn', { hasText: /次へ|はじめる|進む/ }).last().click(); await page.waitForTimeout(250); }
   await expect(page.locator('.bits')).toBeVisible(); expect(Date.now() - t).toBeLessThan(30_000);
   await solveGame(page, 'bits', 1); await dismiss(page); await expect(page.getByText('クリア！')).toBeVisible();
@@ -81,3 +81,7 @@ test('買い物・装備・スキル・クエスト・来訪者が反映され�
 });
 test('キーボードだけで戦える', async ({ page }) => { await hurry(page); await seed(page, (s) => { unlock(s, 0); s.stages['binary-1'] = { clears: 1, stars: 3 }; }); await page.goto('./#/stage/binary-2'); await page.locator('.card').first().focus(); await page.keyboard.press('Enter'); await page.locator('.choice').first().waitFor(); await page.keyboard.press('h'); await expect(page.locator('.hint').first()).toBeVisible(); await page.keyboard.press('1'); await page.waitForTimeout(80); for (const k of ['2', '3', '4']) { if (await page.locator('.verdict').isVisible()) break; await page.keyboard.press(k); await page.waitForTimeout(80); } await page.keyboard.press('n'); await expect(page.locator('.card').first()).toBeVisible(); });
 test('用語を押すと意味が出て図鑑に入る。下部ナビで移動できる', async ({ page }) => { await seed(page, (s) => { unlock(s, 1); }); await page.goto('./#/codex'); await page.locator('.item').first().click(); await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); expect((await saved(page)).seenTerms.length).toBe(1); for (const [n, h] of [['世界地図', '世界地図'], ['復習', '復習'], ['メニュー', 'メニュー'], ['拠点', '拠点']] as const) { await menu(page, n).click(); await expect(page.locator('h1')).toContainText(h); } });
+test('途中の模試の問題が更新でなくなっていたら、理由を伝えて片付ける', async ({ page }) => {
+  await seed(page, (s) => { unlock(s, 11); s.examRun = { mode: 'a-short', section: 0, cur: 0, left: 800, answers: [['A-BIN-001', 'A-GONE-001'].map((q) => ({ q, sel: -1, flag: false, ms: 0 }))] } as never; });
+  await page.goto('./#/exam/run'); await expect(page.getByText(/途中の模試は続けられません/)).toBeVisible(); await expect(page.getByText('科目A ショート')).toBeVisible(); expect((await saved(page)).examRun).toBeNull();
+});

@@ -10,7 +10,7 @@ export default function BugGame({ level, onSolve }: MiniProps) {
   const go = () => {
     const a = v.map(Number); if (v.some((x) => x.trim() === '') || a.some((x, i) => !Number.isInteger(x) || x < L.inputs[i].min || x > L.inputs[i].max)) { m.info(`${L.inputs.map((x) => `${x.name}は${x.min}〜${x.max}の整数`).join('、')}で入力してください。`); return; }
     const f = found(L, a), n = [...log, { a, f }]; setLog(n); se(f.some((x) => !all.has(x)) ? 'hit' : 'tap'); const s = new Set(n.flatMap((l) => l.f));
-    if (s.size === L.bugs.length) m.win(`${n.length}回の入力で、${L.bugs.length}種類の不良をすべて見つけました。${level === 3 ? 'どちらか一方の条件だけを満たす入力が、判定の誤りをあぶり出します。' : '誤りは境目に集まります。境目の両側を試すのが、境界値分析です。'}`);
+    if (s.size === L.bugs.length) m.win(`${n.length}回の入力で、${L.bugs.length}種類の不良をすべて見つけました。${level === 3 ? 'どちらか一方の条件だけを満たす入力が、判定の誤りをあぶり出します。' : level === 5 ? '規則ごとに、その規則だけが効く値を選ぶ。入力をグループに分けて代表を試す、同値分割の考え方です。' : '誤りは境目に集まります。境目の両側を試すのが、境界値分析です。'}`);
     else if (n.length >= L.max) m.fail('検品の回数を使い切りました。見つかっていない不良があります。最初からやり直しましょう。');
     else if (!f.length) m.info('どの品も、正しい結果と同じでした。この値では不良を見分けられません。'); else m.clear();
   };

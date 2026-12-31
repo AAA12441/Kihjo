@@ -27,7 +27,7 @@ export const PJ_LEVELS: Record<number, PjLevel> = {
   4: { title: '短納期の依頼', story: '8週で城壁の修理を終える。人を増やすと、教える手間で最初の週は半分しか働けない。', people: 4, maxPeople: 7, weeks: 8, budget: 480, quality: 70, wage: 8,
     tasks: [{ id: 'A', name: '調査', work: 3, pre: [], cap: 2 }, { id: 'B', name: '石積み', work: 9, pre: ['A'], cap: 4 }, { id: 'C', name: '門の修理', work: 5, pre: ['A'], cap: 2 }, { id: 'D', name: '結界の設置', work: 4, pre: ['B', 'C'], cap: 4 }, { id: 'T', name: '検査', work: 2, pre: ['D'], cap: 2 }],
     events: [{ week: 2, text: '石切り場が1週間休むといううわさがある。', choices: [{ t: '費用25で、別の店にも発注しておく', cost: 25, note: 'うわさは本当だった。備えが効いた。' }, { t: '様子を見る', add: 2, note: '石が届かず、組み直しに2人週かかる。' }] }, { week: 5, text: '検査を省けば間に合う、と言う人がいる。', choices: [{ t: '検査は省かない', qual: 5, note: '品質は守られた。' }, { t: '検査を簡単に済ませる', qual: -25, note: 'あとで不良が見つかり、品質が大きく下がった。' }] }],
-    hint: ['早いうちに人を増やすほうが、教える手間を取り戻せます。', '石積みがいちばん長い作業です。調査が終わったら、人を集めましょう。'] },
+    hint: ['早いうちに人を増やすほうが、教える手間を取り戻せます。', '石積みがいちばん作業量の多い作業です。門の修理は一度に2人までなので、調査が終わったらすぐ両方を始めましょう。'] },
 };
 export interface PjState { week: number; left: Record<string, number>; people: number; rookies: number; cost: number; qual: number; log: string[] }
 export const pjStart = (l: PjLevel): PjState => ({ week: 1, left: Object.fromEntries(l.tasks.map((t) => [t.id, t.work])), people: l.people, rookies: 0, cost: 0, qual: 80, log: [] });

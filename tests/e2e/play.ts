@@ -9,7 +9,7 @@ import { TRACE_LEVELS, buildTrace } from '../../src/games/logic/trace';
 import { CPU_LEVELS, insText } from '../../src/games/logic/cpu';
 import { NET_LEVELS, startCfg } from '../../src/games/logic/net';
 import { SQL_LEVELS } from '../../src/games/logic/sql';
-import { CONTROLS, INCIDENT, MAILS } from '../../src/games/logic/guard';
+import { CONTROLS, INCIDENT, MAILS, SEAL, SEAL_KEYS } from '../../src/games/logic/guard';
 import { BUG_LEVELS } from '../../src/games/logic/bughunt';
 import { CP_LEVELS, PJ_LEVELS, cpm, pjAuto, pjDone, pjStart, pjStep } from '../../src/games/logic/project';
 import { AV_LEVELS, CATS, TICKETS, avCost, avail } from '../../src/games/logic/ops';
@@ -64,6 +64,7 @@ export async function solveGame(p: Page, game: string, level: number) {
     async guard() {
       if (level === 2) { let ids: string[] = []; for (let b = 0; b < 2 ** CONTROLS.length; b++) { const c = CONTROLS.filter((_, i) => b & (1 << i)); if (c.reduce((n, x) => n + x.cost, 0) <= 10 && new Set(c.flatMap((x) => x.stops)).size === 4) ids = c.map((x) => x.name); } for (const n of ids) await chip(p, `${n}（`).click(); await btn(p, '夜を迎える').click(); return; }
       if (level === 3) { for (const l of INCIDENT.log.filter((x) => x.bad)) await chip(p, l.t).click(); await btn(p, 'この行を報告する').click(); for (const s of INCIDENT.steps) await chip(p, s.t).click(); return; }
+      if (level === 5) { for (const s of SEAL) await chip(p, SEAL_KEYS[s.ans]).click(); return; }
       for (const m of MAILS[level]) { await btn(p, m.bad ? 'あやしい' : '安全').click(); if (m.bad) await chip(p, m.body[m.clue!]).click(); await btn(p, /次の便り|見張りを終える/).click(); }
     },
     async bughunt() { const L = BUG_LEVELS[level]; for (const s of L.solution) { for (const [i, x] of L.inputs.entries()) if (x.bool) await p.locator('.chip').getByText(x.bool[s[i]], { exact: true }).click(); else await p.getByLabel(x.name, { exact: true }).fill(String(s[i])); await btn(p, /^検品する/).click(); if (await p.getByText('できた！').isVisible()) return; } },

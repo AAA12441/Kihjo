@@ -1,5 +1,5 @@
 /** 小さなネットワークのシミュレータ。届かないときは「どこで・なぜ」止まったかを返す。 */
-export interface NetNode { id: string; kind: 'pc' | 'server' | 'switch' | 'router' | 'dns'; name: string; x: number; y: number; ip?: string; mask?: number; gw?: string; dns?: string; host?: string; ports?: number[]; ifs?: { ip: string; mask: number; to: string }[]; allow?: number[] }
+export interface NetNode { id: string; kind: 'pc' | 'server' | 'switch' | 'router' | 'dns' | 'dhcp'; lease?: { ip: string; mask: number }; name: string; x: number; y: number; ip?: string; mask?: number; gw?: string; dns?: string; host?: string; ports?: number[]; ifs?: { ip: string; mask: number; to: string }[]; allow?: number[] }
 export interface Field { node: string; key: 'ip' | 'mask' | 'gw' | 'dns'; label: string; options: (string | number)[] }
 export interface NetTest { from: string; to: string; port: number; label: string; want: boolean }
 export interface NetLevel { title: string; story: string; nodes: NetNode[]; links: [string, string][]; free?: [string, string][]; needCables?: number; fields: Field[]; fw?: { node: string; ports: { p: number; label: string }[] }; tests: NetTest[]; hint: string[]; solution: { set: Record<string, string | number>; cables?: [string, string][]; allow?: number[] } }
@@ -9,6 +9,7 @@ export interface NetResult { ok: boolean; hops: Hop[]; stop?: string; reason?: s
 
 export const ip2n = (s: string) => s.split('.').reduce((n, x) => n * 256 + Number(x), 0) >>> 0;
 export const same = (a: string, b: string, m: number) => { const k = m === 0 ? 0 : (0xffffffff << (32 - m)) >>> 0; return ((ip2n(a) & k) >>> 0) === ((ip2n(b) & k) >>> 0); };
+export const AUTO = '自動取得';
 const key = (a: string, b: string) => [a, b].sort().join('~');
 
 export function build(l: NetLevel, c: NetCfg) {
@@ -23,10 +24,19 @@ export function build(l: NetLevel, c: NetCfg) {
     return null;
   };
   const hasLink = (a: string, b: string) => links.some((e) => key(...e) === key(a, b));
+  /** 自動取得の端末には、同じLANにいるDHCPサーバが設定を貸し出す */
+  const lent = new Map<string, Hop[]>();
+  for (const n of nodes) if (n.ip === AUTO) {
+    const p = l2(n.id, null, (x) => x.kind === 'dhcp'), d = p && by.get(p[p.length - 1]);
+    if (d?.lease) { Object.assign(n, d.lease, { gw: d.gw, dns: d.dns }); lent.set(n.id, [{ at: n.id, msg: 'アドレスを貸してください、と全員に呼びかける（DHCP）' }, { at: d.id, msg: `${d.name}が ${d.lease.ip} と、出口・DNSの設定を貸し出す` }, { at: n.id, msg: `${n.ip} を使い始める` }]); }
+  }
   const oneWay = (src: NetNode, dstIp: string, port: number | null): NetResult => {
     const hops: Hop[] = [{ at: src.id, msg: `${src.name}が ${dstIp} あてに送る` }];
     const fail = (stop: string, reason: string): NetResult => ({ ok: false, hops, stop, reason });
+    if (src.ip === AUTO) return fail(src.id, 'DHCPサーバが見つからず、アドレスを借りられません。');
     if (!src.ip || !src.mask) return fail(src.id, `${src.name}にIPアドレスが設定されていません。`);
+    const twin = nodes.find((n) => n.id !== src.id && n.ip === src.ip); if (twin) return fail(src.id, `${src.name}と${twin.name}が、同じIPアドレス ${src.ip} を使っています。1つのアドレスは1台だけのものです。`);
+    if (src.mask < 31) { const size = 2 ** (32 - src.mask), host = src.ip.split('.').reduce((a, x) => a * 256 + +x, 0) % size; if (host === 0 || host === size - 1) return fail(src.id, `${src.name}の ${src.ip} は、${host ? 'ブロードキャスト' : 'ネットワーク'}アドレスです。機器には割り当てられません。`); }
     if (!links.some((e) => e.includes(src.id))) return fail(src.id, `${src.name}にケーブルがつながっていません。`);
     if (same(src.ip, dstIp, src.mask)) {
       const p = l2(src.id, null, (n) => n.ip === dstIp);
@@ -58,13 +68,13 @@ export function build(l: NetLevel, c: NetCfg) {
     return { ok: true, hops: [...go.hops, { at: dst.id, msg: `${dst.name}が返事を送る` }, ...back.hops.slice(1)] };
   };
   const send = (t: NetTest): NetResult => {
-    const src = by.get(t.from)!; let ip = t.to; const pre: Hop[] = [];
+    const src = by.get(t.from)!; let ip = t.to; const pre: Hop[] = [...(lent.get(src.id) ?? [])];
     if (!/^\d+\./.test(t.to)) {
       if (!src.dns) return { ok: false, hops: [{ at: src.id, msg: `「${t.to}」のアドレスを調べたい` }], stop: src.id, reason: 'DNSサーバが設定されていないので、名前をIPアドレスに変えられません。' };
       const d = nodes.find((n) => n.ip === src.dns);
       const r = roundTrip(src, src.dns, 53);
-      if (!r.ok) return { ...r, reason: `名前を調べる段階で失敗しました。${r.reason}` };
-      if (d?.kind !== 'dns') return { ...r, ok: false, stop: d?.id, reason: `名前を調べる段階で失敗しました。${src.dns} はDNSサーバではありません。` };
+      if (!r.ok) return { ...r, hops: [...pre, ...r.hops], reason: `名前を調べる段階で失敗しました。${r.reason}` };
+      if (d?.kind !== 'dns') return { ...r, hops: [...pre, ...r.hops], ok: false, stop: d?.id, reason: `名前を調べる段階で失敗しました。${src.dns} はDNSサーバではありません。` };
       pre.push(...r.hops.map((h, i) => (i === 0 ? { ...h, msg: `DNSサーバに「${t.to}」を尋ねる` } : h)));
       ip = nodes.find((n) => n.host === t.to)?.ip ?? '';
       if (!ip) return { ok: false, hops: pre, stop: d.id, reason: 'その名前は登録されていません。' };
@@ -83,6 +93,11 @@ export const NET_LEVELS: Record<number, NetLevel> = {
     links: [['a', 's']], free: [['s', 'b'], ['a', 'b']], needCables: 1, fields: [{ node: 'b', key: 'ip', label: 'IPアドレス', options: ['192.168.9.20', '192.168.1.20', '10.0.0.20', '192.168.1.10'] }],
     tests: [{ from: 'a', to: '192.168.1.20', port: 80, label: '小屋A → 192.168.1.20（小屋B）', want: true }],
     hint: ['小屋Bには、まだケーブルがつながっていません。', 'マスクが/24なので、先頭の3つの数がそろえば同じネットワークです。', '小屋Bは 192.168.1.20 にします。小屋Aと同じ番号は使えません。'], solution: { set: { 'b.ip': '192.168.1.20' }, cables: [['s', 'b']] } },
+  2: { title: '番号係の小屋', story: '新しい見習い端末がつながらない。番号を手で決めず、番号係（DHCPサーバ）に貸してもらおう。貸し出す内容の点検も忘れずに。',
+    nodes: [{ id: 'a', kind: 'pc', name: '見習い端末', x: 12, y: 62, ip: '192.168.5.20', mask: 24, gw: '192.168.5.1', dns: '192.168.6.53' }, { id: 'b', kind: 'pc', name: '先輩端末', x: 34, y: 86, ip: '192.168.5.20', mask: 24, gw: '192.168.5.1' }, { id: 'h', kind: 'dhcp', name: '番号係', x: 14, y: 20, ip: '192.168.5.2', mask: 24, gw: '192.168.6.1', dns: '192.168.6.53', lease: { ip: '192.168.5.101', mask: 24 } }, { id: 's1', kind: 'switch', name: '小屋スイッチ', x: 36, y: 38 }, { id: 'r', kind: 'router', name: '港ルータ', x: 56, y: 66, ifs: [{ ip: '192.168.5.1', mask: 24, to: 's1' }, { ip: '192.168.6.1', mask: 24, to: 's2' }] }, { id: 's2', kind: 'switch', name: '沖スイッチ', x: 72, y: 38 }, { id: 'd', kind: 'dns', name: 'DNS', x: 90, y: 20, ip: '192.168.6.53', mask: 24, gw: '192.168.6.1', ports: [53] }, { id: 'w', kind: 'server', name: '掲示板', x: 88, y: 76, ip: '192.168.6.80', mask: 24, gw: '192.168.6.1', host: 'keijiban.example', ports: [443] }],
+    links: [['a', 's1'], ['b', 's1'], ['h', 's1'], ['s1', 'r'], ['r', 's2'], ['s2', 'd'], ['s2', 'w']], fields: [{ node: 'a', key: 'ip', label: 'IPアドレス', options: ['192.168.5.20', '192.168.6.30', AUTO] }, { node: 'h', key: 'gw', label: '貸し出すゲートウェイ', options: ['192.168.6.1', '192.168.5.1'] }],
+    tests: [{ from: 'a', to: 'keijiban.example', port: 443, label: '見習い端末 → keijiban.example（HTTPS）', want: true }],
+    hint: ['192.168.5.20 は、先輩端末がもう使っています。', '見習い端末を「自動取得」にすると、番号係から設定一式を借りられます。', 'ゲートウェイは、端末と同じネットワークにあるルータのアドレス、192.168.5.1 です。'], solution: { set: { 'a.ip': AUTO, 'h.gw': '192.168.5.1' } } },
   3: { title: '港をこえて', story: '東の島のサーバに届かない。別の島へ出す便りは、港（ルータ）に預ける必要がある。',
     nodes: [{ id: 'a', kind: 'pc', name: '配達所', x: 12, y: 72, ip: '192.168.1.10', mask: 24 }, { id: 's1', kind: 'switch', name: '西スイッチ', x: 28, y: 35 }, { id: 'r', kind: 'router', name: '港ルータ', x: 50, y: 62, ifs: [{ ip: '192.168.1.1', mask: 24, to: 's1' }, { ip: '192.168.2.1', mask: 24, to: 's2' }] }, { id: 's2', kind: 'switch', name: '東スイッチ', x: 72, y: 35 }, { id: 'b', kind: 'server', name: '東サーバ', x: 88, y: 72, ip: '192.168.2.50', mask: 24, gw: '192.168.1.1', ports: [80] }],
     links: [['a', 's1'], ['s1', 'r'], ['r', 's2'], ['s2', 'b']], fields: [{ node: 'a', key: 'gw', label: 'デフォルトゲートウェイ', options: ['192.168.2.1', '192.168.1.1', '192.168.2.50'] }, { node: 'b', key: 'gw', label: 'デフォルトゲートウェイ', options: ['192.168.1.1', '192.168.2.1', '192.168.1.10'] }],

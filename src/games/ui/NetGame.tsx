@@ -4,8 +4,8 @@ import { se } from '../../audio/audio';
 import { Btn, Icon, motionOff } from '../../ui/bits';
 import { MiniFrame, useMini, useTicker, type MiniProps } from './mini';
 
-const IC = { pc: 'memo', server: 'gear', switch: 'repair', router: 'compass', dns: 'lantern' } as const;
-const KN = { pc: '端末', server: 'サーバ', switch: 'スイッチ', router: 'ルータ', dns: 'DNSサーバ' };
+const IC = { pc: 'memo', server: 'gear', switch: 'repair', router: 'compass', dns: 'lantern', dhcp: 'key' } as const;
+const KN = { pc: '端末', server: 'サーバ', switch: 'スイッチ', router: 'ルータ', dns: 'DNSサーバ', dhcp: 'DHCPサーバ' };
 export default function NetGame({ level, onSolve }: MiniProps) {
   const L = NET_LEVELS[level], m = useMini(), [cfg, setCfg] = useState<NetCfg>(() => startCfg(L)), net = useMemo(() => build(L, cfg), [L, cfg]);
   const [sel, setSel] = useState(L.fields[0]?.node ?? L.fw?.node ?? L.nodes[0].id), [run, setRun] = useState<{ i: number; rs: NetResult[]; h: number } | null>(null), [res, setRes] = useState<(NetResult | null)[]>([]);
@@ -13,7 +13,7 @@ export default function NetGame({ level, onSolve }: MiniProps) {
   const upd = (c: NetCfg) => { setCfg(c); setRun(null); setRes([]); m.clear(); se('toggle'); };
   const good = (i: number, x: NetResult) => x.ok === L.tests[i].want;
   const send = () => { m.clear(); setRes([]); setRun({ i: 0, rs: L.tests.map((t) => net.send(t)), h: 0 }); };
-  const done = (rs: NetResult[]) => { const b = rs.findIndex((x, i) => !good(i, x)); if (b < 0) m.win(level === 1 ? '同じネットワークの中では、スイッチがMACアドレスを見て届けます。ネットワーク部が同じかどうかは、マスクで決まります。' : level === 3 ? '別のネットワークへは、デフォルトゲートウェイ（ルータ）に預けます。返事の道も必要です。' : level === 4 ? '「IPアドレスなら届くが、名前だと届かない」なら、疑うのはDNSです。切り分けの基本です。' : level === 6 ? '必要な通信だけを許可し、残りは止める。これがファイアウォールの基本方針です。' : '/26では、アドレスが64個ずつに区切られます。区切りをまたぐときは、ルータが必要です。'); else m.fail(L.tests[b].want ? `「${L.tests[b].label}」が届きません。${rs[b].reason}` : `「${L.tests[b].label}」はずが、通ってしまいました。許可する通信を減らしましょう。`); };
+  const done = (rs: NetResult[]) => { const b = rs.findIndex((x, i) => !good(i, x)); if (b < 0) m.win(level === 1 ? '同じネットワークの中では、スイッチがMACアドレスを見て届けます。ネットワーク部が同じかどうかは、マスクで決まります。' : level === 2 ? 'DHCPは、IPアドレス、マスク、出口、DNSの設定をまとめて貸し出します。手で決めるときに起こる、番号の重なりを防げます。' : level === 3 ? '別のネットワークへは、デフォルトゲートウェイ（ルータ）に預けます。返事の道も必要です。' : level === 4 ? '「IPアドレスなら届くが、名前だと届かない」なら、疑うのはDNSです。切り分けの基本です。' : level === 6 ? '必要な通信だけを許可し、残りは止める。これがファイアウォールの基本方針です。' : '/26では、アドレスが64個ずつに区切られます。区切りをまたぐときは、ルータが必要です。'); else m.fail(L.tests[b].want ? `「${L.tests[b].label}」が届きません。${rs[b].reason}` : `「${L.tests[b].label}」はずが、通ってしまいました。許可する通信を減らしましょう。`); };
   const step = () => { if (!run || !r) return; if (run.h < r.hops.length - 1) { setRun({ ...run, h: run.h + 1 }); return; } const n = [...res]; n[run.i] = r; setRes(n); if (!good(run.i, r) || run.i === run.rs.length - 1) { const rs = run.rs; setRun({ ...run, h: 99 }); setPlaying(false); done(rs); } else setRun({ ...run, i: run.i + 1, h: 0 }); };
   const [playing, setPlaying] = useState(false); useTicker(playing, motionOff() ? 60 : 480, step);
   const hop = r?.hops[Math.min(run!.h, r.hops.length - 1)], pk = hop && pos(hop.at);

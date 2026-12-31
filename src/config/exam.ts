@@ -8,17 +8,19 @@ export interface ExamMode { id: string; name: string; note: string; sections: Ex
 export const EXAM = {
   officialUrl: 'https://www.ipa.go.jp/shiken/',
   syllabusUrl: 'https://www.ipa.go.jp/shiken/syllabus/gaiyou.html',
+  guidelineUrl: 'https://www.ipa.go.jp/shiken/syllabus/dbu78f00000061ay-att/shiken_youkou_ver2_1_0.pdf',
   changeUrl: 'https://www.ipa.go.jp/shiken/syllabus/henkou/2026/20261222.html',
   checkedAt: '2026-12-31',
-  verified: false,
+  /** 問題数・時間・基準点・科目Bの内訳は、公式ページと試験要綱 Ver.2.1.0 の原文で確認した */
+  verified: true,
   passScore: 600,
   maxScore: 1000,
   /** 科目Bの分野比率（アルゴリズム : セキュリティ） */
   sectionBRatio: { algo: 16, security: 4 },
-  /** 科目Aの分野比率（テクノロジ / マネジメント / ストラテジ） */
+  /** 科目Aの分野比率。公式の内訳は公表資料に見当たらないため、このゲーム独自の配分 */
   sectionARatio: { tech: 41, management: 7, strategy: 12 },
   notice:
-    '2027年度から試験制度の見直しが予定されています。出題数や時間、出題範囲は変わる可能性があるため、申し込みの前に必ずIPAの公式サイトで確認してください。',
+    '2027年4月から新しい試験制度になります。基本情報技術者試験は続き、科目A（60問・90分）と科目B（20問・100分）の形も変わりません。科目Aの範囲には、データマネジメント、AI、クラウドなどが加わります。申し込みの前に、公式サイトで最新の情報を確認してください。',
 } as const;
 
 const A: ExamSection = { id: 'A', name: '科目A', count: 60, minutes: 90, desc: '知識を問う小問。1問あたり90秒が目安です。' };

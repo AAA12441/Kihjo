@@ -58,7 +58,7 @@ function Query({ level, seed, onSolve }: MiniProps) {
 function Norm({ level, onSolve }: MiniProps) {
   const L = SQL_LEVELS[level], N = L.norm!, m = useMini(), [at, setAt] = useState<(number | null)[]>(N.cols.map(() => null)), [cur, setCur] = useState(0);
   const put = (t: number) => { se('tap'); const n = at.map((x, i) => (i === cur ? t : x)); setAt(n); const nx = n.findIndex((x) => x === null); if (nx >= 0) setCur(nx); m.clear(); };
-  const check = () => { const b = N.cols.findIndex((c, i) => c.t !== at[i]); if (b < 0) m.win(`${N.found} 非キーの列が、主キーだけで決まる形。これが第3正規形です。`); else { setCur(b); m.fail(`「${N.cols[b].c}」の置き場所がちがいます。何が決まれば、この値が1つに決まるでしょう。`); } };
+  const check = () => { const b = N.cols.findIndex((c, i) => c.t !== at[i]); if (b < 0) m.win(`${N.found} 主キー以外の列が、主キー全体だけで直接決まり、ほかの列を経由して決まることがない形。これが第3正規形です。`); else { setCur(b); m.fail(`「${N.cols[b].c}」の置き場所がちがいます。何が決まれば、この値が1つに決まるでしょう。`); } };
   return <MiniFrame m={m} story={`${L.story} ${N.ask}`} hint={N.hint} onSolve={onSolve}>
     <div className="stack tight"><span className="small muted">列を選んで、入れる表を押します</span><div className="palette">{N.cols.map((c, i) => <button key={c.c} type="button" className="chip" aria-pressed={cur === i} onClick={() => setCur(i)}>{c.c}{at[i] !== null && `（${N.tables[at[i]!].name}）`}</button>)}</div></div>
     <div className="stack">{N.tables.map((t, k) => <button key={t.name} type="button" className="panel" style={{ border: 0, textAlign: 'left' }} disabled={!!m.won} onClick={() => put(k)}><b className="dot">{t.name}表</b><br /><span style={{ textDecoration: 'underline' }}>{t.key}</span><span className="small muted">（主キー）</span>{N.cols.map((c, i) => (at[i] === k ? `　${c.c}` : ''))}</button>)}</div>

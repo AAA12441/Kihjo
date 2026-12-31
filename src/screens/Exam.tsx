@@ -30,12 +30,18 @@ export function ExamTop() {
   return <Shell title="模擬試験" back="/menu"><div className="stack">
     {cur && <div className="panel stack" style={{ ['--bd' as string]: 'var(--gold)' }}><p>「{cur.name}」が途中です。残り時間 {mmss(s.examRun!.left)}</p><Btn kind="main" wide icon="play" onClick={() => go('/exam/run')}>続きから受ける</Btn></div>}
     <ul className="list">{EXAM_MODES.map((m) => <li key={m.id}><button type="button" className="item" onClick={() => { se('tap'); setAsk(m.id); }}><Icon n="exam" /><span className="grow">{m.name}<br /><span className="small muted">{m.sections.map((x) => `${x.name} ${x.count}問・${x.minutes}分`).join('、')}　{m.note}</span></span></button></li>)}</ul>
-    <div className="hint small stack" style={{ gap: 8 }}><p>{EXAM.notice}</p>{!EXAM.verified && <p>ここでの問題数・時間は、これまで公表されてきた形式をもとにした設定です。公式サイトの原文では確認できていません（{EXAM.checkedAt}時点）。</p>}<p><a href={EXAM.officialUrl} target="_blank" rel="noreferrer">IPA 情報処理技術者試験（公式サイト）</a></p></div>
+    <div className="hint small stack" style={{ gap: 8 }}><p>{EXAM.notice}</p><p>{EXAM.verified ? `問題数・時間・基準点は、${EXAM.checkedAt}に公式の試験要綱で確認しました。科目Aの分野ごとの割合は、このゲーム独自の配分です。` : `問題数・時間は、公式サイトの原文では確認できていません（${EXAM.checkedAt}時点）。`}</p><p><a href={EXAM.officialUrl} target="_blank" rel="noreferrer">IPA 情報処理技術者試験（公式サイト）</a></p></div>
     <p className="small muted">問題はすべて、このゲームのために作ったものです。過去問題は含みません。</p>
     {ask && (() => { const m = EXAM_MODES.find((x) => x.id === ask)!; return <Sheet title={m.name} onClose={() => setAsk(null)}>{m.sections.map((x) => <p key={x.id}><b>{x.name}</b>　{x.count}問・{x.minutes}分<br /><span className="small muted">{x.desc}</span></p>)}<ul className="small"><li>・ヒントと解説は、終わるまで出ません。</li><li>・「あとで見直す」印をつけて、一覧からいつでも戻れます。</li><li>・画面を閉じると時計が止まり、続きから再開できます。</li></ul>{cur && <p className="hint">途中の「{cur.name}」は消えます。</p>}<Btn kind="main" wide onClick={() => start(ask)}>試験を始める</Btn></Sheet>; })()}
   </div></Shell>;
 }
 export function ExamRunScreen() {
+  // 更新で問題やモードがなくなっていたら、続きは開けない。理由を伝えて片付ける
+  const r = useSave().examRun, ok = !r || (EXAM_MODES.some((m) => m.id === r.mode && m.sections.length === r.answers.length) && r.answers.flat().every((a) => getQ(a.q)));
+  useEffect(() => { if (!ok) { act().set((x) => ({ ...x, examRun: null })); act().say('更新で問題が入れ替わったため、途中の模試は続けられません。新しく始めてください。'); } }, [ok]);
+  return ok ? <ExamRunBody /> : <Navigate to="/exam" replace />;
+}
+function ExamRunBody() {
   const s = useSave(), go = useNavigate(), run = s.examRun, mode = EXAM_MODES.find((m) => m.id === run?.mode), sec = run && mode?.sections[run.section], [left, setLeft] = useState(run?.left ?? 0), [list, setList] = useState(false), [end, setEnd] = useState(false), shown = useRef(performance.now()), over = useRef(false), leftR = useRef(left);
   leftR.current = left;
   const patch = useCallback((f: (a: ExamAnswer) => ExamAnswer, cur?: number) => act().set((x) => { const r = x.examRun; if (!r) return null; const now = performance.now(), dt = now - shown.current; shown.current = now; return { ...x, examRun: { ...r, left: leftR.current, cur: cur ?? r.cur, answers: r.answers.map((sc, i) => (i === r.section ? sc.map((a, j) => (j === r.cur ? f({ ...a, ms: a.ms + Math.min(dt, 1800000) }) : a)) : sc)) } }; }), []);
