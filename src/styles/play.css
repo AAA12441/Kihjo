@@ -43,3 +43,14 @@
 .gamebg { position: fixed; inset: 0; z-index: -1; } .gamebg::after { content: ''; position: absolute; inset: 0; background: rgba(11, 20, 48, .68); }
 /* 擬似言語は、狭い画面でも横に切れないよう、字下げを保って折り返す */
 .code.pg > span { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; padding-left: calc(2.4em + (var(--in) + 2) * 1ch); text-indent: -2ch; } .code.pg .ln { position: absolute; left: 0; text-indent: 0; }
+/* 手書きメモ。問題を見ながら書けるよう、画面の下（PCは右下）に紙を出す */
+.memofab { position: fixed; z-index: 25; top: calc(6px + var(--sat)); right: 8px; background: rgba(11, 20, 48, .86); } body:has(.shell) .memofab, body:has(.battle) .memofab { display: none; } body:has(.talk) .memofab { right: auto; left: 8px; }
+.memobtn[aria-expanded=true] { color: var(--cyan); }
+.memo { --mh: 54dvh; position: fixed; z-index: 70; inset: auto 0 0; height: var(--mh); display: flex; flex-direction: column; gap: 5px; padding: 6px 6px calc(6px + var(--sab)); background: var(--deep); border-top: 3px solid var(--cyan); } .memo.big { --mh: 94dvh; }
+.memo .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; } .memo .chip { min-width: 40px; min-height: 42px; padding: 6px 5px; color: var(--text); white-space: nowrap; } .memo .chip[aria-pressed=true] { color: #06231d; } .memo .chip:disabled { opacity: .45; }
+.memo .paper { position: relative; flex: 1; min-height: 0; background: #f2f5fc; color: #17213f; overflow: hidden; } .memo canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.memo textarea.paper { width: 100%; border: 0; padding: 12px; font: 400 1rem/1.7 var(--read); resize: none; overflow: auto; } .memo .ghost { position: absolute; left: 14px; right: 80px; top: 12px; color: #4b5b86; pointer-events: none; } .memo .slide { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; }
+.memo-ask .veil { z-index: 75; }
+@media (max-width: 899px) { body:has(.memo) { padding-bottom: 54dvh; } body:has(.memo) .veil:not(.memo-ask .veil) { bottom: 54dvh; } body:has(.memo) .veil:not(.memo-ask .veil) .sheet { max-height: 44dvh; } }
+@media (min-width: 900px) { .memo { inset: auto 12px 12px auto; width: 440px; height: min(560px, 80dvh); border: 3px solid var(--cyan); padding-bottom: 6px; } .memo.big { width: min(760px, 60vw); height: calc(100dvh - 24px); } }
+@media (min-width: 1200px) { body:has(.memo:not(.big)) { padding-right: 460px; } }

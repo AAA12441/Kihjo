@@ -17,6 +17,7 @@ import { GAMES } from '../games';
 import { Btn, Confirm, Icon, Meter, Sheet, Sprite, useSave } from './bits';
 import { AVATARS } from '../art/sprites';
 import { COMPANION_BY } from '../data/items';
+import { MemoButton } from './Memo';
 import { Scene } from './Scene';
 import { QuestionPanel } from './Question';
 
@@ -60,6 +61,7 @@ export function BattleView({ foe, area, min, max, mode, order, hp, extra = [], o
     <div className="arena"><Scene area={area} battle lit={0.6} />
       <div className="foebar"><div className="row between small"><span className="dot">{E.name}<span className="muted">　{E.title}</span></span><span className="num">{f.hp}/{f.max}</span></div><Meter v={f.hp} max={f.max} color="var(--danger)" label={`${E.name}の体力`} seg /></div>
       <button type="button" className="iconbtn" aria-label="バトルをやめる" style={{ position: 'absolute', right: 6, top: 'calc(6px + var(--sat))', zIndex: 5, background: 'rgba(11,20,48,.86)' }} onClick={() => setQuit(true)}><Icon n="cross" /></button>
+      <MemoButton style={{ position: 'absolute', right: 6, top: 'calc(56px + var(--sat))', zIndex: 5, background: 'rgba(11,20,48,.86)' }} />
       <div className={`hero ${rep?.dealt ? 'lunge' : ''} ${rep?.taken ? 'shake' : ''}`}><Sprite id={AVATARS[save.player.avatar]} /><Sprite id={COMPANION_BY[save.player.companion]?.sprite ?? 'bot_pico'} />{rep && rep.taken > 0 && <span className="pop" style={{ left: '20%', top: '-14%', color: '#ff9d9d' }}>−{rep.taken}</span>}{rep && rep.healed > 0 && <span className="pop" style={{ left: '20%', top: '-14%', color: '#7df0b4' }}>＋{rep.healed}</span>}</div>
       <div className={`foe ${E.tier} ${rep?.dealt ? 'shake' : ''}`} style={{ opacity: ph === 'win' ? 0 : 1, transition: 'opacity .6s steps(6)' }}><Sprite id={foe} flash={!!rep?.dealt} />{f.barrier && <span className="barrier" />}{rep && rep.dealt > 0 && <span className="pop" style={{ left: '28%', top: '-8%', color: rep.weak ? 'var(--gold)' : '#fff' }}>{rep.dealt}</span>}</div>
       <div className={`intent ${f.wait <= 1 ? 'now' : ''}`}>{f.wait <= 1 ? 'このあと' : `あと${f.wait}手で`}「{mv.name}」 {foeDamage(f)}</div>

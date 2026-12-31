@@ -1,7 +1,8 @@
 import { BALANCE } from '../config/balance';
 import type { QArea } from '../data/types';
 
-export const SAVE_VERSION = 3;
+import { cleanMemos, type MemoPage } from '../engine/memo';
+export const SAVE_VERSION = 4;
 export interface SrsEntry { box: number; due: string; last: string; seen: number; ok: number; lapses: number }
 export interface LogEntry { d: string; q: string; a: QArea; ok: boolean; first: boolean; hint: number; ms: number; m: 'battle' | 'review' | 'dive' | 'exam' | 'gen' }
 export interface StageRec { clears: number; stars: number }
@@ -34,6 +35,7 @@ export interface Save {
   examRun: ExamRun | null;
   dive: DiveRun | null;
   lastStage: string;
+  memos: MemoPage[];
   settings: Settings;
 }
 
@@ -47,7 +49,7 @@ export function newSave(name = '', avatar = 0): Save {
     stats: { correct: 0, answered: 0, firstSeen: 0, firstOk: 0, combo: 0, bestCombo: 0, reviewCorrect: 0, miniClears: 0, diveClears: 0, cleanBoss: 0, comebacks: 0, stageClears: 0 },
     streak: { cur: 0, best: 0, last: '' },
     daily: { day: '', base: {}, claimed: [] }, weekly: { day: '', base: {}, claimed: [] },
-    achievements: [], seenTerms: [], foes: {}, exams: [], examRun: null, dive: null, lastStage: 'binary-1',
+    achievements: [], seenTerms: [], foes: {}, exams: [], examRun: null, dive: null, lastStage: 'binary-1', memos: [],
     settings: { bgm: 0.4, se: 0.7, mute: false, motion: 'auto', fontScale: 1, goalMin: BALANCE.dailyGoalMin, examDate: '', sqlMode: 'block' },
   };
 }
@@ -66,6 +68,8 @@ const MIGRATIONS: Record<number, (s: Obj) => Obj> = {
     if (Array.isArray(s.log)) for (const l of s.log) if (isObj(l) && typeof l.d === 'string') { const x = (days[l.d] ??= [0, 0, 0]); x[0]++; if (l.ok) x[1]++; x[2] += Number(l.ms) || 0; }
     return { ...s, days };
   },
+  // v3 → v4: 手書きメモを追加
+  3: (s) => ({ ...s, memos: Array.isArray(s.memos) ? s.memos : [] }),
 };
 
 /** 型の合わない値を既定値に置き換えながら読み込む。壊れたデータや細工されたデータで落ちないようにする。 */
@@ -106,6 +110,7 @@ export function loadSave(raw: unknown): Save {
   o.srs = mapObj(o.srs, (v) => (isObj(v) && typeof v.due === 'string' && DAY.test(v.due) ? { box: Math.floor(nn(v.box, BALANCE.srsIntervals.length - 1)), due: v.due, last: typeof v.last === 'string' ? v.last : v.due, seen: nn(v.seen), ok: nn(v.ok), lapses: nn(v.lapses) } : null));
   o.days = mapObj(o.days, (v) => (Array.isArray(v) && v.length === 3 ? ([nn(v[0]), nn(v[1]), nn(v[2])] as [number, number, number]) : null));
   o.areaStats = mapObj(o.areaStats, (v) => (isObj(v) ? { n: nn(v.n), ok: nn(v.ok), mini: nn(v.mini) } : null));
+  o.memos = cleanMemos(o.memos);
   o.foes = mapObj(o.foes, (v) => nn(v));
   o.log = o.log.filter((l) => isObj(l) && typeof l.q === 'string' && typeof l.d === 'string' && typeof l.a === 'string').slice(-BALANCE.maxLog);
   o.exams = o.exams.filter((e) => isObj(e) && typeof e.total === 'number' && typeof e.correct === 'number' && isObj(e.areas) && Array.isArray(e.answers));
