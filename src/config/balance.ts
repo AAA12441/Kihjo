@@ -27,9 +27,9 @@ export const BALANCE = {
     comboMax: 0.5,
     weakRate: 1.4,
     reviveRate: 0.6,
-    enemy: { mob: { hp: 34, atk: 7 }, mid: { hp: 60, atk: 9 }, boss: { hp: 90, atk: 11 } },
+    enemy: { mob: { hp: 20, atk: 8 }, mid: { hp: 38, atk: 10 }, boss: { hp: 58, atk: 12 } },
     /** エリア順が1進むごとの敵の強化率 */
-    areaScale: 0.04,
+    areaScale: 0.025,
   },
 
   dungeon: { floors: 7, coinPerFloor: 12, xpPerFloor: 10 },

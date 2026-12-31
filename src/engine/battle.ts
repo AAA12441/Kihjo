@@ -67,7 +67,7 @@ export function resolve(b0: Battle, c: Card, a: { ok: boolean; tries: number; hi
   }
   return [b, rep];
 }
-export const revive = (b: Battle): Battle => ({ ...b, hp: Math.round(b.max * BALANCE.battle.reviveRate), revived: b.revived + 1, shield: 0 });
+export const revive = (b: Battle): Battle => ({ ...b, hp: Math.round(b.max * BALANCE.battle.reviveRate), revived: b.revived + 1, shield: 0, boost: 2 });
 export const breakBarrier = (b: Battle): [Battle, number] => { const d = Math.min(b.foe.hp - 1, Math.round(b.foe.max * 0.12)); return [{ ...b, foe: { ...b.foe, barrier: false, hp: b.foe.hp - d, wait: b.foe.wait + 1 } }, d]; };
 export function useAbility(b: Battle, id: string): Battle | null {
   const a = ABILITY_BY[id]; if (!a || b.ep < a.ep) return null; const n = { ...b, ep: b.ep - a.ep };
